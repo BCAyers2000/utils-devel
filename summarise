@@ -8,12 +8,14 @@
 # v1.1 2019.08.18 jd: Shows commutator for EDFT too.
 # v1.2 2023.03.29 jd: Wider energy fields, needed for bigger systems.
 # v1.3 2024.10.10 jd: Merges Nick's changes that happened in the meantime.
+# v1.4 2026.06.20 BCA: Recognise the trust-region L-BFGS NGWF optimiser
+#                      (banner, "Step length" field, no L-BFGS line leakage).
 
 for files in $@
 do
 
 awk 'BEGIN {niter=0; brief=0; oldstep0=0; inlnv=0}
-     /NGWF CG iteration  001/ {print "\n|iter|    RMS Gradient   |       Total Energy    |   Step   |   Commutator |         Change        |"; message=""};
+     /NGWF CG iteration  001/||/NGWF LBFGS iteration  001/ {print "\n|iter|    RMS Gradient   |       Total Energy    |   Step   |   Commutator |         Change        |"; message=""};
      /Job started/ {printf "%s\n",$0; brief=0};
      /Job completed/ {printf "%s%s%s%s%s%s\n",$0," in ",TT," on ",NN," processors"};
      /Starting conduction NGWF pre-optimisation process/ {print};
@@ -25,6 +27,7 @@ awk 'BEGIN {niter=0; brief=0; oldstep0=0; inlnv=0}
      /step 0/ {oldstep0=step0; step0=$6};
      /Selected quadratic step/ {step=$5};
      /Selected cubic step/ {step=$5};
+     /Step length/ {step=$4};
      /Moving atom/ {print};
      /Functional pred/ {pred=$4};
      /Predicted total energy/ {pred=$5};
@@ -49,6 +52,6 @@ awk 'BEGIN {niter=0; brief=0; oldstep0=0; inlnv=0}
                 printf "%4d%21.14f%24.14f%11.6f%15.11f%24.14f%s\n",niter-1,rmsgrad,step0,0.0,commutator,step0-oldstep0,message;
                 niter=0};
      (brief==1)&&(NF>1)&&($0!~/[\|#=:(]/) {print $0; if($5~/CG/||$0~/Job started/) {brief=0}};
-     /BFGS/&&($0!~/BFGS: line :/)&&($0!~/BFGS: trial:/)&&($0!~/BFGS: quad :/) {print};' $files
+     /BFGS/&&($0!~/BFGS: line :/)&&($0!~/BFGS: trial:/)&&($0!~/BFGS: quad :/)&&($0!~/L-BFGS/)&&($0!~/LBFGS/) {print};' $files
 
 done
